@@ -13,6 +13,59 @@ import client_ia
 import config
 
 
+class TestReessais(unittest.TestCase):
+    """Les erreurs réseau déclenchent des réessais automatiques."""
+
+    def setUp(self):
+        self.reveil = mock.patch("time.sleep", lambda s: None)
+        self.reveil.start()
+        self.addCleanup(self.reveil.stop)
+
+    def test_reussite_apres_deux_echecs_reseau(self):
+        reponses = [client_ia.ErreurIA("délai dépassé"),
+                    client_ia.ErreurIA("délai dépassé"),
+                    "réponse enfin obtenue"]
+        def faux_envoi(*args, **kwargs):
+            resultat = reponses.pop(0)
+            if isinstance(resultat, Exception):
+                raise resultat
+            return resultat
+        with mock.patch.object(client_ia, "_envoyer_une_fois",
+                               side_effect=faux_envoi):
+            texte = client_ia.envoyer_message([{"role": "user", "content": "x"}])
+        self.assertEqual(texte, "réponse enfin obtenue")
+
+    def test_abandon_apres_toutes_les_tentatives(self):
+        with mock.patch.object(client_ia, "_envoyer_une_fois",
+                               side_effect=client_ia.ErreurIA("délai dépassé")):
+            with self.assertRaises(client_ia.ErreurIA):
+                client_ia.envoyer_message([{"role": "user", "content": "x"}])
+
+    def test_pas_de_reessai_sur_erreur_definitive(self):
+        appels = []
+        def faux_envoi(*args, **kwargs):
+            appels.append(1)
+            raise client_ia.ErreurIA("clé invalide", 400)
+        with mock.patch.object(client_ia, "_envoyer_une_fois",
+                               side_effect=faux_envoi):
+            with self.assertRaises(client_ia.ErreurIA):
+                client_ia.envoyer_message([{"role": "user", "content": "x"}])
+        self.assertEqual(len(appels), 1)
+
+    def test_reessai_sur_erreur_serveur_500(self):
+        appels = []
+        def faux_envoi(*args, **kwargs):
+            appels.append(1)
+            if len(appels) < 2:
+                raise client_ia.ErreurIA("serveur surchargé", 503)
+            return "ok"
+        with mock.patch.object(client_ia, "_envoyer_une_fois",
+                               side_effect=faux_envoi):
+            self.assertEqual(client_ia.envoyer_message(
+                [{"role": "user", "content": "x"}]), "ok")
+        self.assertEqual(len(appels), 2)
+
+
 def _reponse_gemini(texte: str) -> dict:
     return {"candidates": [{"content": {"role": "model",
                                         "parts": [{"text": texte}]}}]}

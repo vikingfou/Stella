@@ -10,6 +10,7 @@ Changer de modèle ou de fournisseur ne touche que ce module et la config.
 """
 
 import json
+import time
 import urllib.error
 import urllib.request
 
@@ -26,7 +27,28 @@ class ErreurIA(Exception):
 
 def envoyer_message(messages: list, image_base64: str | None = None,
                     modele: str | None = None) -> str:
-    """Point d'entrée unique : envoie la conversation (et une image éventuelle)."""
+    """Point d'entrée unique : envoie la conversation (et une image éventuelle).
+
+    Réessaie automatiquement en cas de souci réseau ou de panne temporaire
+    du service ; les erreurs définitives (clé invalide, quota…) s'affichent
+    immédiatement sans réessayer.
+    """
+    derniere_erreur: ErreurIA | None = None
+    for tentative in range(config.TENTATIVES_RESEAU):
+        if tentative:
+            time.sleep(2 * tentative)
+        try:
+            return _envoyer_une_fois(messages, image_base64, modele)
+        except ErreurIA as e:
+            if e.code is None or (isinstance(e.code, int) and e.code >= 500):
+                derniere_erreur = e
+                continue
+            raise
+    raise derniere_erreur
+
+
+def _envoyer_une_fois(messages: list, image_base64: str | None,
+                      modele: str | None) -> str:
     if config.FOURNISSEUR == "gemini":
         return _envoyer_gemini(messages, image_base64, modele)
     import client_mistral
@@ -106,5 +128,7 @@ def _envoyer_gemini(messages: list, image_base64: str | None,
                            "attends quelques instants et réessaie.", e.code)
         raise ErreurIA(f"Erreur API Gemini ({e.code}) {detail}", e.code)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        raise ErreurIA(f"Impossible de joindre l'API Gemini : {e}")
+        raise ErreurIA(f"Impossible de joindre l'API Gemini (délai dépassé ou "
+                       f"connexion interrompue : {e}). Vérifie ta connexion "
+                       "internet.")
     return _extraire_texte_gemini(corps)

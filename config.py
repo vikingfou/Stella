@@ -24,7 +24,8 @@ URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
 MODELE_GEMINI = "gemini-3.8-flash"
 
 TEMPERATURE = 0.7
-TIMEOUT_API = 60
+TIMEOUT_API = 120
+TENTATIVES_RESEAU = 3
 
 MAX_MESSAGES_HISTORIQUE = 12
 SEUIL_RESUME = 24
