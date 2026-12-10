@@ -36,18 +36,29 @@ l'utilisateur.
    ```
    python stella.py
    ```
-5. Au premier lancement, colle ta **clé API Mistral**
-   ([console.mistral.ai/api-keys](https://console.mistral.ai/api-keys)).
-   Elle est enregistrée dans `cle_api.local`, un fichier **ignoré par git** —
-   elle ne quitte jamais ton ordinateur.
+5. Au premier lancement, colle ta clé API du fournisseur choisi (voir
+   ci-dessous). Elle est enregistrée dans un fichier local **ignoré par git**
+   — elle ne quitte jamais ton ordinateur.
 
-> ⚠️ **Budget API obligatoire** : l'API Mistral nécessite un compte avec
-> facturation activée. Va sur [admin.mistral.ai](https://admin.mistral.ai/subscription)
-> → **Billing** et active le **pay-as-you-go** avec des crédits prépayés.
-> C'est très économique : ~0,15 $ par million de tokens d'entrée avec
-> `mistral-small` — quelques dollars couvrent des milliers de messages.
-> Sans budget actif, l'API répond l'erreur **402 / code 2314** (STELLA
-> t'affiche un message explicite dans ce cas).
+## 🔑 Fournisseurs d'intelligence
+
+STELLA est multi-fournisseurs. Par défaut : **Gemini (palier gratuit)**.
+
+| Fournisseur | Clé | Coût | Fichier de clé |
+|---|---|---|---|
+| **Gemini** (défaut) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — gratuit, sans carte | Palier gratuit (limité en requêtes/minute) | `cle_gemini.local` |
+| **Mistral** | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) | Nécessite un budget API activé ([admin.mistral.ai](https://admin.mistral.ai/subscription) → Billing → pay-as-you-go) | `cle_api.local` |
+
+Pour changer de fournisseur, définis la variable d'environnement
+`STELLA_FOURNISSEUR` avant de lancer :
+
+```
+set STELLA_FOURNISSEUR=mistral
+python stella.py
+```
+
+Avec le palier gratuit Gemini, si tu vois « Quota gratuit atteint », attends
+quelques instants et réessaie : les limites sont par minute/jour.
 
 ## Utilisation
 
@@ -86,8 +97,9 @@ vision.py            Capture d'écran (mss) — lecture seule, aucun contrôle P
 analyse.py           Prompts d'analyse (honnêteté visuelle, comparaisons)
 memoire.py           Mémoire de session + mémoire durable + résumés
 personnalite.py      Persona STELLA + règles fondamentales
-client_mistral.py    Client API Mistral (texte + vision), modulaire
-config.py            Clé API sécurisée + réglages
+client_ia.py         Client IA multi-fournisseurs (Gemini gratuit / Mistral)
+client_mistral.py    Client Mistral (utilisé quand STELLA_FOURNISSEUR=mistral)
+config.py            Clés API sécurisées + réglages
 tests/               Tests unitaires (aucun réseau requis)
 ```
 

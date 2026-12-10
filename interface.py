@@ -10,7 +10,6 @@ import threading
 import tkinter as tk
 from tkinter import simpledialog
 
-import client_mistral
 import config
 import coeur as module_coeur
 import personnalite
@@ -196,27 +195,35 @@ class FenetreStella:
 
     # ------------------------------------------------------------------
     def demander_cle(self):
+        fournisseur = config.FOURNISSEUR
+        if fournisseur == "gemini":
+            texte = ("STELLA a besoin de ta clé API Gemini (palier gratuit) pour "
+                     "réfléchir et voir tes graphiques.\n\n"
+                     "Créer une clé gratuite : https://aistudio.google.com/apikey\n\n"
+                     "(La clé est enregistrée localement dans cle_gemini.local,\n"
+                     "jamais dans le dépôt ni affichée en clair.)")
+        else:
+            texte = ("STELLA a besoin de ta clé API Mistral pour réfléchir et voir "
+                     "tes graphiques.\n\n"
+                     "Créer une clé : https://console.mistral.ai/api-keys\n"
+                     "L'API nécessite un budget actif sur ton compte Mistral\n"
+                     "(admin.mistral.ai → Billing → pay-as-you-go).\n\n"
+                     "(La clé est enregistrée localement dans cle_api.local,\n"
+                     "jamais dans le dépôt ni affichée en clair.)")
         cle = simpledialog.askstring(
-            "Clé API Mistral",
-            "STELLA a besoin de ta clé API Mistral pour réfléchir et voir tes "
-            "graphiques.\n\n"
-            "Créer une clé : https://console.mistral.ai/api-keys\n"
-            "L'API nécessite un budget actif sur ton compte Mistral\n"
-            "(admin.mistral.ai → Billing → pay-as-you-go).\n\n"
-            "(La clé est enregistrée localement dans cle_api.local,\n"
-            "jamais dans le dépôt ni affichée en clair.)",
+            f"Clé API {fournisseur.capitalize()}", texte,
             parent=self.fen, show="*")
         if cle and cle.strip():
-            config.enregistrer_cle_api(cle)
+            config.enregistrer_cle(cle)
             self.afficher_stella("Ma clé est enregistrée, c'est parti ! 💜")
 
     def ouvrir_reglages(self):
         cle = simpledialog.askstring(
-            "Réglages — clé API Mistral",
-            "Nouvelle clé API Mistral (laisse vide pour annuler) :",
+            f"Réglages — clé API {config.FOURNISSEUR.capitalize()}",
+            "Nouvelle clé API (laisse vide pour annuler) :",
             parent=self.fen, show="*")
         if cle and cle.strip():
-            config.enregistrer_cle_api(cle)
+            config.enregistrer_cle(cle)
             self.afficher_stella("Clé mise à jour ! ✨")
 
     def choisir_zone(self):

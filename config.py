@@ -16,11 +16,53 @@ DOSSIER_CAPTURES = os.path.join(CHEMIN_BASE, "captures")
 URL_API = "https://api.mistral.ai/v1/chat/completions"
 MODELE_TEXTE = "mistral-small-latest"
 MODELE_VISION = "pixtral-12b-2409"
+
+# Fournisseur d'intelligence : "gemini" (palier gratuit) ou "mistral".
+# Modifiable via la variable d'environnement STELLA_FOURNISSEUR.
+FOURNISSEUR = os.environ.get("STELLA_FOURNISSEUR", "gemini").lower()
+URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
+MODELE_GEMINI = "gemini-3.8-flash"
+
 TEMPERATURE = 0.7
 TIMEOUT_API = 60
 
 MAX_MESSAGES_HISTORIQUE = 12
 SEUIL_RESUME = 24
+
+VARIABLES_CLE = {"mistral": "MISTRAL_API_KEY", "gemini": "GEMINI_API_KEY"}
+CHEMIN_CLE_GEMINI = os.path.join(CHEMIN_BASE, "cle_gemini.local")
+
+
+def _chemin_cle(fournisseur: str) -> str:
+    return CHEMIN_CLE_GEMINI if fournisseur == "gemini" else CHEMIN_CLE
+
+
+def obtenir_cle(fournisseur: str | None = None) -> str | None:
+    """Clé du fournisseur actif : variable d'environnement d'abord, fichier ensuite."""
+    fournisseur = (fournisseur or FOURNISSEUR).lower()
+    cle = os.environ.get(VARIABLES_CLE.get(fournisseur, ""), "")
+    if cle and cle.strip():
+        return cle.strip()
+    chemin = _chemin_cle(fournisseur)
+    try:
+        with open(chemin, "r", encoding="utf-8") as f:
+            cle = f.read().strip()
+        return cle or None
+    except OSError:
+        return None
+
+
+def enregistrer_cle(cle: str, fournisseur: str | None = None):
+    chemin = _chemin_cle((fournisseur or FOURNISSEUR).lower())
+    try:
+        with open(chemin, "w", encoding="utf-8") as f:
+            f.write(cle.strip())
+    except OSError:
+        pass
+
+
+def cle_configuree(fournisseur: str | None = None) -> bool:
+    return obtenir_cle(fournisseur) is not None
 
 
 def obtenir_cle_api(chemin: str | None = None) -> str | None:
@@ -43,7 +85,3 @@ def enregistrer_cle_api(cle: str, chemin: str | None = None):
             f.write(cle.strip())
     except OSError:
         pass
-
-
-def cle_configuree(chemin: str | None = None) -> bool:
-    return obtenir_cle_api(chemin) is not None

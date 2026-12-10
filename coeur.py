@@ -6,7 +6,7 @@ Philosophie du projet : STELLA observe, analyse, réfléchit, mémorise et
 """
 
 import analyse
-import client_mistral
+import client_ia
 import memoire as module_memoire
 import personnalite
 import vision
@@ -17,7 +17,7 @@ class Stella:
                  client=None):
         self.memoire = memoire or module_memoire.Memoire(
             summariseur=self._resumer)
-        self.client = client or client_mistral
+        self.client = client or client_ia
         self.derniere_capture: dict | None = None
 
     # ------------------------------------------------------------------

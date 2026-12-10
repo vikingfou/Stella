@@ -23,12 +23,18 @@ class TestConfig(unittest.TestCase):
 
     def test_sans_cle(self):
         self.assertIsNone(config.obtenir_cle_api(self.tmp.name))
-        self.assertFalse(config.cle_configuree(self.tmp.name))
 
     def test_cle_depuis_fichier(self):
         config.enregistrer_cle_api("  cle-fichier-test  ", self.tmp.name)
         self.assertEqual(config.obtenir_cle_api(self.tmp.name), "cle-fichier-test")
-        self.assertTrue(config.cle_configuree(self.tmp.name))
+
+    def test_cle_generique_gemini(self):
+        os.environ["GEMINI_API_KEY"] = "cle-gemini-env"
+        self.assertEqual(config.obtenir_cle("gemini"), "cle-gemini-env")
+        self.assertTrue(config.cle_configuree("gemini"))
+
+    def test_fournisseur_defaut_gemini(self):
+        self.assertEqual(config.FOURNISSEUR, "gemini")
 
     def test_environnement_prioritaire(self):
         config.enregistrer_cle_api("cle-fichier", self.tmp.name)
