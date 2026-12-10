@@ -1,0 +1,14 @@
+# Clé API — ne JAMAIS committer
+cle_api.local
+*.local
+
+# Mémoire et captures locales
+memoire_durable.local.json
+preferences_ui.local.json
+captures/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

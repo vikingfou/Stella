@@ -36,19 +36,57 @@ l'utilisateur.
    ```
    python stella.py
    ```
-5. Au premier lancement, colle ta **clé API Mistral** (gratuite sur
-   [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys)).
-   Elle est enregistrée dans `cle_api.local`, un fichier **ignoré par git** —
-   elle ne quitte jamais ton ordinateur.
+5. Au premier lancement, colle ta clé API du fournisseur choisi (voir
+   ci-dessous). Elle est enregistrée dans un fichier local **ignoré par git**
+   — elle ne quitte jamais ton ordinateur.
 
-## Utilisation
+## 🔑 Fournisseurs d'intelligence
 
-- 💬 **Discute** avec STELLA dans la fenêtre (touche Entrée pour envoyer).
-- 🖼 **« Choisir la zone »** : un calque transparent apparaît — encadre ton
-  graphique eToro en glissant la souris, puis relâche. STELLA mémorise la zone.
-- 📸 **« Regarde mon écran »** : STELLA capture la zone choisie, l'analyse et
-  te donne son avis (l'aperçu de la capture apparaît dans la conversation).
-- ⚙ **Réglages** : changer de clé API.
+STELLA est multi-fournisseurs. Par défaut : **Gemini (palier gratuit)**.
+
+| Fournisseur | Clé | Coût | Fichier de clé |
+|---|---|---|---|
+| **Gemini** (défaut) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — gratuit, sans carte | Palier gratuit (limité en requêtes/minute) | `cle_gemini.local` |
+| **Mistral** | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) | Nécessite un budget API activé ([admin.mistral.ai](https://admin.mistral.ai/subscription) → Billing → pay-as-you-go) | `cle_api.local` |
+
+Pour changer de fournisseur, définis la variable d'environnement
+`STELLA_FOURNISSEUR` avant de lancer :
+
+```
+set STELLA_FOURNISSEUR=mistral
+python stella.py
+```
+
+Avec le palier gratuit Gemini, si tu vois « Quota gratuit atteint », attends
+quelques instants et réessaie : les limites sont par minute/jour.
+
+## Utilisation (v2 — interface à onglets)
+
+La fenêtre est organisée en 4 onglets :
+
+- 💬 **Discussion** : parle librement avec STELLA (touche Entrée pour envoyer).
+  Les réponses sont concises par défaut ; demande « explique en détail » pour
+  une analyse approfondie.
+- 📊 **Graphiques** : encadre ta zone eToro avec « 🖼 Choisir la zone », puis
+  demande un avis avec « 📸 Regarde mon écran ».
+- 🔔 **Alertes** : journal horodaté des alertes de surveillance, avec compteur
+  sur le titre de l'onglet.
+- 🎨 **Personnalisation** : couleur de fond, polices, taille, couleurs des
+  textes, bannière image/GIF animé — tout est sauvegardé entre les sessions.
+
+### Surveillance automatique (onglet Graphiques)
+
+1. Choisis ta zone eToro avec « 🖼 Choisir la zone ».
+2. Régle l'intervalle (conseillé : **120 s minimum** — le palier gratuit Gemini
+   limite le nombre de requêtes).
+3. Clique « ▶ Lancer la surveillance » : STELLA observe la zone régulièrement,
+   vérifie l'instrument et l'unité de temps, et passe dans l'onglet Alertes
+   (avec un bip) uniquement quand un changement significatif se produit.
+4. Si la capture ne montre pas de graphique, elle le signale avec humour. Si
+   les informations lui semblent anciennes ou insuffisantes, elle le dit.
+
+STELLA observe et conseille **uniquement** : elle ne passe aucun ordre et ne
+contrôle jamais eToro.
 
 ### Conseils pour de bonnes analyses
 
@@ -72,14 +110,17 @@ l'utilisateur.
 
 ```
 stella.py            Lanceur
-coeur.py             Orchestration (personnalité + vision + mémoire + Mistral)
-interface.py         Fenêtre tkinter (chat, captures, zone eToro, réglages)
+coeur.py             Orchestration (personnalité + vision + mémoire + IA)
+interface.py         Fenêtre tkinter v2 (4 onglets, personnalisation, surveillance)
+surveillance.py      Surveillance visuelle automatique (thread, arrêt propre)
+preferences.py       Préférences d'apparence sauvegardées (couleurs, police, bannière)
 vision.py            Capture d'écran (mss) — lecture seule, aucun contrôle PC
 analyse.py           Prompts d'analyse (honnêteté visuelle, comparaisons)
 memoire.py           Mémoire de session + mémoire durable + résumés
 personnalite.py      Persona STELLA + règles fondamentales
-client_mistral.py    Client API Mistral (texte + vision), modulaire
-config.py            Clé API sécurisée + réglages
+client_ia.py         Client IA multi-fournisseurs (Gemini gratuit / Mistral)
+client_mistral.py    Client Mistral (utilisé quand STELLA_FOURNISSEUR=mistral)
+config.py            Clés API sécurisées + réglages
 tests/               Tests unitaires (aucun réseau requis)
 ```
 
@@ -95,10 +136,13 @@ Les tests n'appellent jamais l'API ni internet : tout est simulé.
 
 - **v1 (fait)** : chat avec personnalité, capture et analyse visuelle d'une
   zone eToro, mémoire session + durable, règle spectatrice structurelle.
-- **v2 (prévu)** : comparaison M1/M30 guidée (STELLA demande de basculer),
-  mode surveillance avec alertes uniquement sur changements pertinents,
-  détection d'instruments affichés.
-- **Plus tard** : voix, plusieurs instruments, résumés d'anciens échanges.
+- **v2 (fait)** : interface à onglets (Discussion / Graphiques / Alertes /
+  Personnalisation), réponses concises (format Tendance / Observations /
+  Scénarios / Conclusion), personnalisation sauvegardée (couleurs, polices,
+  bannière image/GIF avec Pillow), surveillance visuelle automatique avec
+  alertes en temps réel.
+- **Plus tard** : comparaison M1/M30 guidée, voix, plusieurs instruments,
+  résumés d'anciens échanges.
 
 ## Avertissement
 
