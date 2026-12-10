@@ -42,5 +42,47 @@ class TestAnalyse(unittest.TestCase):
         self.assertIn("Résume", prompt)
 
 
+class TestSurveillancePrompts(unittest.TestCase):
+    def test_prompt_surveillance_contient_format_et_alerte(self):
+        prompt = analyse.prompt_surveillance()
+        for mot in ("Tendance", "ALERTE", "RIEN", "N'invente jamais",
+                    "humour"):
+            self.assertIn(mot, prompt)
+
+    def test_prompt_surveillance_avec_consigne(self):
+        prompt = analyse.prompt_surveillance("Surveille le NASDAQ")
+        self.assertIn("Surveille le NASDAQ", prompt)
+
+    def test_separer_alerte_presente(self):
+        corps, alerte = analyse.separer_alerte(
+            "Tendance haussière.\nObservations.\nALERTE : cassure du support")
+        self.assertEqual(alerte, "cassure du support")
+        self.assertIn("Tendance", corps)
+        self.assertNotIn("ALERTE", corps)
+
+    def test_separer_rien(self):
+        corps, alerte = analyse.separer_alerte(
+            "Tendance stable.\nRIEN")
+        self.assertIsNone(alerte)
+        self.assertNotIn("RIEN", corps)
+
+    def test_sans_ligne_alerte(self):
+        corps, alerte = analyse.separer_alerte("Simple analyse.")
+        self.assertIsNone(alerte)
+        self.assertEqual(corps, "Simple analyse.")
+
+    def test_separer_alerte_minuscule(self):
+        corps, alerte = analyse.separer_alerte("Analyse.\nalerte : mouvement")
+        self.assertEqual(alerte, "mouvement")
+
+
+class TestConcision(unittest.TestCase):
+    def test_personnalite_contient_concision(self):
+        prompt = personnalite.prompt_systeme()
+        for mot in ("CONCISE", "analyste professionnelle",
+                    "attendre ou surveiller un signal"):
+            self.assertIn(mot, prompt)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4,6 +4,7 @@ cle_api.local
 
 # Mémoire et captures locales
 memoire_durable.local.json
+preferences_ui.local.json
 captures/
 
 # Python
