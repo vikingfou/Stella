@@ -36,10 +36,18 @@ l'utilisateur.
    ```
    python stella.py
    ```
-5. Au premier lancement, colle ta **clé API Mistral** (gratuite sur
-   [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys)).
+5. Au premier lancement, colle ta **clé API Mistral**
+   ([console.mistral.ai/api-keys](https://console.mistral.ai/api-keys)).
    Elle est enregistrée dans `cle_api.local`, un fichier **ignoré par git** —
    elle ne quitte jamais ton ordinateur.
+
+> ⚠️ **Budget API obligatoire** : l'API Mistral nécessite un compte avec
+> facturation activée. Va sur [admin.mistral.ai](https://admin.mistral.ai/subscription)
+> → **Billing** et active le **pay-as-you-go** avec des crédits prépayés.
+> C'est très économique : ~0,15 $ par million de tokens d'entrée avec
+> `mistral-small` — quelques dollars couvrent des milliers de messages.
+> Sans budget actif, l'API répond l'erreur **402 / code 2314** (STELLA
+> t'affiche un message explicite dans ce cas).
 
 ## Utilisation
 

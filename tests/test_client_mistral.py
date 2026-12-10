@@ -86,6 +86,18 @@ class TestEnvoi(unittest.TestCase):
                 client_mistral.envoyer_message([{"role": "user", "content": "x"}])
             self.assertEqual(ctx.exception.code, 401)
 
+    def test_erreur_402_budget_api_explicite(self):
+        corps = json.dumps({"message": "You need a subscription to access this API.",
+                            "code": "2314", "type": "billing_no_api_budget_configured"})
+        erreur = HTTPError("url", 402, "Payment Required", None,
+                           io.BytesIO(corps.encode("utf-8")))
+        with mock.patch.dict("os.environ", {"MISTRAL_API_KEY": "test"}), \
+             mock.patch("urllib.request.urlopen", side_effect=erreur):
+            with self.assertRaises(client_mistral.ErreurMistral) as ctx:
+                client_mistral.envoyer_message([{"role": "user", "content": "x"}])
+            self.assertEqual(ctx.exception.code, 402)
+            self.assertIn("pay-as-you-go", str(ctx.exception))
+
     def test_modele_vision_avec_image(self):
         with mock.patch("urllib.request.urlopen",
                         return_value=FauxReponse("je vois")) as faux, \

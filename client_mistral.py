@@ -41,6 +41,12 @@ def _poster(payload: dict) -> dict:
             pass
         if e.code == 401:
             raise ErreurMistral("Clé API invalide ou expirée (erreur 401).", e.code)
+        if e.code == 402 and "2314" in detail:
+            raise ErreurMistral(
+                "Ton compte Mistral n'a pas de budget API activé (erreur 402, "
+                "code 2314). Va sur admin.mistral.ai → Billing et active le "
+                "pay-as-you-go avec des crédits prépayés, ou choisis un plan "
+                "incluant l'usage API.", e.code)
         raise ErreurMistral(f"Erreur API Mistral ({e.code}) {detail}", e.code)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise ErreurMistral(f"Impossible de joindre l'API Mistral : {e}")

@@ -199,7 +199,10 @@ class FenetreStella:
         cle = simpledialog.askstring(
             "Clé API Mistral",
             "STELLA a besoin de ta clé API Mistral pour réfléchir et voir tes "
-            "graphiques.\n\nGratuite sur : https://console.mistral.ai/api-keys\n\n"
+            "graphiques.\n\n"
+            "Créer une clé : https://console.mistral.ai/api-keys\n"
+            "L'API nécessite un budget actif sur ton compte Mistral\n"
+            "(admin.mistral.ai → Billing → pay-as-you-go).\n\n"
             "(La clé est enregistrée localement dans cle_api.local,\n"
             "jamais dans le dépôt ni affichée en clair.)",
             parent=self.fen, show="*")
@@ -292,6 +295,9 @@ class FenetreStella:
                 message = f"Oups, un souci : {contenu}"
                 if "401" in str(contenu):
                     message += "\nVérifie ta clé API dans ⚙ Réglages."
+                if "402" in str(contenu):
+                    message += ("\n👉 Ton compte Mistral n'a pas de budget API : "
+                                "active le pay-as-you-go sur admin.mistral.ai → Billing.")
                 self.afficher_stella(message, erreur=True)
         except queue.Empty:
             pass
