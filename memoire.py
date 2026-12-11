@@ -3,8 +3,12 @@
 - Mémoire de session : l'historique récent de la conversation, transmis à
   Mistral à chaque échange. Quand il devient trop long, un résumé automatique
   est généré (par le modèle) et l'historique est élagué.
-- Mémoire durable : les règles définies avec l'utilisateur, ses préférences
-  et les résumés d'analyses précédentes. Survit au redémarrage.
+- Mémoire durable : les règles définies avec l'utilisateur, ses préférences,
+  ses souvenirs importants et les résumés d'analyses précédentes. Survit au
+  redémarrage.
+- Session sauvegardée : le résumé et la fin de la conversation en cours sont
+  aussi écrits sur disque, pour reprendre une discussion sans repartir de zéro
+  après fermeture de l'application.
 
 La mémoire est gérée ICI, par l'application. L'API Mistral n'est jamais
 utilisée comme stockage : on ne lui transmet que le contexte pertinent.
@@ -26,13 +30,16 @@ CONTENU_RESUME = (
 
 class Memoire:
     def __init__(self, chemin_durable: str | None = None,
-                 summariseur=None):
+                 summariseur=None, chemin_session: str | None = None):
         """summariseur : fonction (texte_conversation) -> resume (appel API)."""
         self.chemin_durable = chemin_durable or config.CHEMIN_MEMOIRE_DURABLE
+        self.chemin_session = (chemin_session
+                               or self.chemin_durable + ".session.json")
         self.summariseur = summariseur
         self.historique: list[dict] = []
         self.resume_conversation = ""
         self.durable = self._charger_durable()
+        self.charger_session()
 
     # ------------------------------------------------------------------
     # Mémoire durable
@@ -45,6 +52,7 @@ class Memoire:
             data = {}
         data.setdefault("preferences", {})
         data.setdefault("regles", [])
+        data.setdefault("souvenirs", [])
         data.setdefault("analyses", [])
         return data
 
@@ -57,6 +65,19 @@ class Memoire:
 
     def definir_preference(self, cle: str, valeur: str):
         self.durable["preferences"][cle] = valeur
+        self._sauver_durable()
+
+    def enregistrer_souvenir(self, texte: str):
+        """Retient une information importante à long terme (projet, goût,
+        contexte personnel), distincte du contexte temporaire."""
+        texte = texte.strip()
+        if not texte:
+            return
+        self.durable["souvenirs"].append({
+            "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "texte": texte[:500],
+        })
+        self.durable["souvenirs"] = self.durable["souvenirs"][-50:]
         self._sauver_durable()
 
     def enregistrer_analyse(self, resume: str):
@@ -77,6 +98,10 @@ class Memoire:
             morceaux.append(f"Préférences de ton utilisateur : {prefs}")
         if self.resume_conversation:
             morceaux.append("Résumé de la conversation en cours : " + self.resume_conversation)
+        souvenirs = self.durable["souvenirs"]
+        if souvenirs:
+            texte = "\n".join(f"[{s['date']}] {s['texte']}" for s in souvenirs[-10:])
+            morceaux.append("Souvenirs importants à long terme :\n" + texte)
         analyses = self.durable["analyses"]
         if analyses:
             derniers = analyses[-3:]
@@ -117,6 +142,40 @@ class Memoire:
             return
         self.historique = self.historique[-config.MAX_MESSAGES_HISTORIQUE:]
 
+    # ------------------------------------------------------------------
+    # Session sauvegardée (survit au redémarrage)
+    # ------------------------------------------------------------------
+    def sauver_session(self):
+        """Écrit le résumé et la fin de la conversation sur disque."""
+        try:
+            with open(self.chemin_session, "w", encoding="utf-8") as f:
+                json.dump({
+                    "resume": self.resume_conversation,
+                    "historique": self.historique[
+                        -config.MAX_MESSAGES_HISTORIQUE * 2:],
+                }, f, ensure_ascii=False, indent=2)
+        except OSError:
+            pass
+
+    def charger_session(self):
+        """Reprend la dernière conversation là où elle s'est arrêtée."""
+        try:
+            with open(self.chemin_session, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self.resume_conversation = str(data.get("resume", ""))
+            historique = data.get("historique", [])
+            self.historique = [
+                {"role": str(m.get("role", "user")),
+                 "content": str(m.get("content", ""))}
+                for m in historique
+                if isinstance(m, dict)]
+        except (OSError, ValueError):
+            pass
+
     def reinitialiser_session(self):
         self.historique = []
         self.resume_conversation = ""
+        try:
+            os.unlink(self.chemin_session)
+        except OSError:
+            pass

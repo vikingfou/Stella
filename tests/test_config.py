@@ -33,8 +33,13 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(config.obtenir_cle("gemini"), "cle-gemini-env")
         self.assertTrue(config.cle_configuree("gemini"))
 
-    def test_fournisseur_defaut_gemini(self):
-        self.assertEqual(config.FOURNISSEUR, "gemini")
+    def test_fournisseur_defaut_local(self):
+        self.assertEqual(config.FOURNISSEUR, "local")
+
+    def test_cle_non_requise_pour_le_moteur_local(self):
+        self.assertFalse(config.fournisseur_requiert_cle("local"))
+        self.assertTrue(config.fournisseur_requiert_cle("gemini"))
+        self.assertTrue(config.fournisseur_requiert_cle("mistral"))
 
     def test_environnement_prioritaire(self):
         config.enregistrer_cle_api("cle-fichier", self.tmp.name)

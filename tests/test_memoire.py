@@ -24,6 +24,10 @@ class TestMemoire(unittest.TestCase):
 
     def tearDown(self):
         os.unlink(self.tmp.name)
+        try:
+            os.unlink(self.tmp.name + ".session.json")
+        except OSError:
+            pass
 
     def test_historique_fenetree(self):
         for i in range(50):
@@ -72,6 +76,33 @@ class TestMemoire(unittest.TestCase):
         self.m.reinitialiser_session()
         self.assertEqual(self.m.historique, [])
         self.assertEqual(self.m.resume_conversation, "")
+
+    def test_session_sauvegardee_et_reprise(self):
+        self.m.ajouter("user", "on parlait du NASDAQ")
+        self.m.ajouter("assistant", "oui, tendance haussière")
+        self.m.resume_conversation = "On a parlé du NASDAQ."
+        self.m.sauver_session()
+        m2 = memoire.Memoire(chemin_durable=self.tmp.name)
+        self.assertEqual(m2.resume_conversation, "On a parlé du NASDAQ.")
+        self.assertEqual(
+            [h["content"] for h in m2.historique],
+            ["on parlait du NASDAQ", "oui, tendance haussière"])
+
+    def test_session_inexistante_invisible(self):
+        m2 = memoire.Memoire(chemin_durable=self.tmp.name,
+                             chemin_session=os.path.join(
+                                 os.path.dirname(self.tmp.name), "absent.json"))
+        self.assertEqual(m2.historique, [])
+
+    def test_souvenir_durable(self):
+        self.m.enregistrer_souvenir("L'utilisateur trade surtout le NASDAQ en M15.")
+        m2 = memoire.Memoire(chemin_durable=self.tmp.name)
+        self.assertEqual(len(m2.durable["souvenirs"]), 1)
+        self.assertIn("NASDAQ", m2.contexte_durable())
+
+    def test_souvenir_vide_ignoré(self):
+        self.m.enregistrer_souvenir("   ")
+        self.assertEqual(self.m.durable["souvenirs"], [])
 
 
 if __name__ == "__main__":
