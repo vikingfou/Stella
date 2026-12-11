@@ -17,9 +17,17 @@ URL_API = "https://api.mistral.ai/v1/chat/completions"
 MODELE_TEXTE = "mistral-small-latest"
 MODELE_VISION = "pixtral-12b-2409"
 
-# Fournisseur d'intelligence : "gemini" (palier gratuit) ou "mistral".
+# Fournisseur d'intelligence : "local" (STELLA AI, via Ollama — défaut),
+# "gemini" (palier gratuit) ou "mistral" (secours).
 # Modifiable via la variable d'environnement STELLA_FOURNISSEUR.
-FOURNISSEUR = os.environ.get("STELLA_FOURNISSEUR", "gemini").lower()
+FOURNISSEUR = os.environ.get("STELLA_FOURNISSEUR", "local").lower()
+
+# Moteur IA local (Ollama) — fonctionne sur le PC, sans clé API ni internet.
+URL_OLLAMA = os.environ.get("STELLA_URL_OLLAMA", "http://127.0.0.1:11434")
+MODELE_LOCAL = os.environ.get("STELLA_MODELE_LOCAL", "qwen2.5:7b")
+MODELE_LOCAL_VISION = os.environ.get("STELLA_MODELE_LOCAL_VISION", "qwen2.5vl:7b")
+
+# Fournisseurs externes (secours uniquement).
 URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
 MODELE_GEMINI = "gemini-3.8-flash"
 
@@ -31,6 +39,21 @@ MAX_MESSAGES_HISTORIQUE = 12
 SEUIL_RESUME = 24
 
 VARIABLES_CLE = {"mistral": "MISTRAL_API_KEY", "gemini": "GEMINI_API_KEY"}
+
+# Base de connaissances boursières (consultée par STELLA AI via le RAG).
+CHEMIN_CONNAISSANCES = os.path.join(CHEMIN_BASE, "connaissances")
+
+# Données de marché locales (CSV OHLC exportés de cTrader, lecture seule).
+CHEMIN_DONNEES_CTRADER = os.environ.get(
+    "STELLA_DONNEES_CTRADER", os.path.join(CHEMIN_BASE, "donnees_ctrader"))
+
+
+def fournisseur_local() -> bool:
+    return FOURNISSEUR == "local"
+
+
+def fournisseur_requiert_cle(fournisseur: str | None = None) -> bool:
+    return (fournisseur or FOURNISSEUR).lower() != "local"
 CHEMIN_CLE_GEMINI = os.path.join(CHEMIN_BASE, "cle_gemini.local")
 
 

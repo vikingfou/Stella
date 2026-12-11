@@ -159,8 +159,26 @@ class TestEnvoiGemini(unittest.TestCase):
 
 
 class TestDispatch(unittest.TestCase):
-    def test_dispatch_vers_gemini_par_defaut(self):
-        self.assertEqual(config.FOURNISSEUR, "gemini")
+    def test_dispatch_vers_local_par_defaut(self):
+        self.assertEqual(config.FOURNISSEUR, "local")
+
+    def test_dispatch_vers_local(self):
+        import client_local
+        with mock.patch.object(config, "FOURNISSEUR", "local"), \
+             mock.patch("client_local.envoyer_message",
+                        return_value="réponse locale") as faux:
+            texte = client_ia.envoyer_message([{"role": "user", "content": "x"}])
+        self.assertEqual(texte, "réponse locale")
+        faux.assert_called_once()
+
+    def test_erreur_locale_convertie(self):
+        import client_local
+        with mock.patch.object(config, "FOURNISSEUR", "local"), \
+             mock.patch("client_local.envoyer_message",
+                        side_effect=client_local.ErreurLocal("moteur absent")):
+            with self.assertRaises(client_ia.ErreurIA) as ctx:
+                client_ia.envoyer_message([{"role": "user", "content": "x"}])
+            self.assertIn("moteur absent", str(ctx.exception))
 
     def test_dispatch_vers_mistral(self):
         with mock.patch.object(config, "FOURNISSEUR", "mistral"), \

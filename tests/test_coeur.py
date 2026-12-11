@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 
+import base_connaissances
+import connecteur_ctrader
 import coeur
 
 
@@ -36,6 +38,10 @@ class TestCoeur(unittest.TestCase):
 
     def tearDown(self):
         os.unlink(self.tmp.name)
+        try:
+            os.unlink(self.tmp.name + ".session.json")
+        except OSError:
+            pass
 
     def test_discuter_construit_le_contexte(self):
         reponse = self.st.discuter("Salut STELLA !")
@@ -69,6 +75,67 @@ class TestCoeur(unittest.TestCase):
         self.st.discuter("coucou")
         premier = self.faux.appels[0]["messages"][0]["content"]
         self.assertIn("SPECTATRICE", premier)
+
+
+class TestConnaissancesEtDonnees(unittest.TestCase):
+    """Injection du RAG dans les prompts et analyse des données locales."""
+
+    def setUp(self):
+        self.tmp = tempfile.NamedTemporaryFile(
+            suffix=".json", delete=False, mode="w", encoding="utf-8")
+        self.tmp.write("{}")
+        self.tmp.close()
+        self.dossier_savoir = tempfile.mkdtemp()
+        with open(os.path.join(self.dossier_savoir, "chandeliers.md"), "w",
+                  encoding="utf-8") as f:
+            f.write("# Chandeliers\n\n## Marteau\nLe marteau est une bougie "
+                    "de retournement haussier avec une longue mèche basse, "
+                    "surtout près d'un support.")
+        self.dossier_donnees = tempfile.mkdtemp()
+        with open(os.path.join(self.dossier_donnees, "nasdaq_m15.csv"), "w",
+                  encoding="utf-8") as f:
+            f.write("time,open,high,low,close\n"
+                    "2025-01-06 09:00,19500,19520,19480,19510\n"
+                    "2025-01-06 09:15,19510,19560,19505,19550\n")
+        self.faux = FauxClient()
+        self.st = coeur.Stella(
+            client=self.faux,
+            connaissances=base_connaissances.BaseConnaissances(
+                self.dossier_savoir),
+            donnees=connecteur_ctrader.ConnecteurCtrader(self.dossier_donnees))
+        self.st.memoire = __import__("memoire").Memoire(
+            chemin_durable=self.tmp.name)
+        self.st.memoire.summariseur = None
+
+    def tearDown(self):
+        os.unlink(self.tmp.name)
+        try:
+            os.unlink(self.tmp.name + ".session.json")
+        except OSError:
+            pass
+
+    def test_discuter_injecte_les_connaissances_pertinentes(self):
+        self.st.discuter("C'est quoi une bougie marteau ?")
+        systeme = self.faux.appels[0]["messages"][0]["content"]
+        self.assertIn("marteau", systeme.lower())
+
+    def test_discuter_sans_connaissance_pertinente(self):
+        self.st.discuter("qwerty zzzz inconnu")
+        systeme = self.faux.appels[0]["messages"][0]["content"]
+        self.assertNotIn("marteau", systeme.lower())
+
+    def test_analyser_donnees_ohlc(self):
+        reponse = self.st.analyser_donnees("nasdaq", "m15")
+        self.assertIn("réponse de test", reponse)
+        messages = self.faux.appels[0]["messages"]
+        corps = "\n".join(m["content"] for m in messages)
+        self.assertIn("19550", corps)
+        self.assertIn("OBSERVATION", corps)
+
+    def test_analyser_donnees_absentes_erreur_claire(self):
+        with self.assertRaises(RuntimeError) as contexte:
+            self.st.analyser_donnees("btcusd", "m1")
+        self.assertIn("donnees_ctrader", str(contexte.exception))
 
 
 if __name__ == "__main__":

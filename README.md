@@ -1,10 +1,15 @@
-# ✦ STELLA — Assistante intelligente d'analyse des marchés financiers
+# ✦ STELLA AI — Assistante IA locale d'analyse des marchés financiers
 
 STELLA est une assistante dotée d'une personnalité féminine, joyeuse et
-chaleureuse. Elle **observe** la plateforme eToro via des captures d'écran,
-**analyse** les graphiques (bougies, tendances, mèches, unités de temps),
-**mémorise** ses analyses précédentes et **discute** naturellement avec son
-utilisateur grâce à l'API Mistral.
+chaleureuse. Son intelligence fonctionne **directement sur ton PC** (moteur
+local Ollama, aucune clé API obligatoire). Elle **observe** la plateforme via
+des captures d'écran, **analyse** les graphiques (bougies, tendances, mèches,
+unités de temps), **mémorise** ses analyses et ses conversations, s'appuie sur
+une **base de connaissances boursières** intégrée (recherche documentaire RAG)
+et **discute** naturellement avec son utilisateur.
+
+Gemini et Mistral restent disponibles en **secours** optionnel, mais STELLA AI
+fonctionne entièrement sans aucun fournisseur externe.
 
 > **Philosophie du projet :** STELLA observe, analyse, réfléchit, mémorise et
 > échange. **L'utilisateur garde toujours le contrôle.**
@@ -22,43 +27,77 @@ l'utilisateur.
 
 1. **Python 3.10+** : [python.org/downloads](https://www.python.org/downloads/)
    — à l'installation, coche « Add python.exe to PATH ».
-2. Télécharge ce projet (bouton vert **Code → Download ZIP**, puis décompresse),
+2. **Ollama** (moteur IA local) : [ollama.com/download](https://ollama.com/download)
+   — installe-le puis télécharge le modèle :
+   ```
+   ollama pull qwen2.5:7b
+   ```
+   (Environ 4,7 Go. Guide complet du choix du modèle : voir
+   [docs/installation_locale.md](docs/installation_locale.md).)
+3. Télécharge ce projet (bouton vert **Code → Download ZIP**, puis décompresse),
    ou en ligne de commande :
    ```
    git clone https://github.com/vikingfou/Stella.git
    cd Stella
    ```
-3. Installe la seule dépendance :
+4. Installe les dépendances :
    ```
    pip install -r requirements.txt
    ```
-4. Lance STELLA :
+5. Lance STELLA AI :
    ```
    python stella.py
    ```
-5. Au premier lancement, colle ta clé API du fournisseur choisi (voir
-   ci-dessous). Elle est enregistrée dans un fichier local **ignoré par git**
-   — elle ne quitte jamais ton ordinateur.
 
-## 🔑 Fournisseurs d'intelligence
+Aucune clé API n'est nécessaire en mode local : tout tourne sur ton PC, même
+sans connexion internet. **Aucun de tes échanges ne quitte ton ordinateur.**
 
-STELLA est multi-fournisseurs. Par défaut : **Gemini (palier gratuit)**.
+## 🧠 Moteur d'intelligence
 
-| Fournisseur | Clé | Coût | Fichier de clé |
+STELLA est multi-fournisseurs. Par défaut : **STELLA AI (moteur local Ollama)**.
+
+| Fournisseur | Clé | Coût | Quand l'utiliser |
 |---|---|---|---|
-| **Gemini** (défaut) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) — gratuit, sans carte | Palier gratuit (limité en requêtes/minute) | `cle_gemini.local` |
-| **Mistral** | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) | Nécessite un budget API activé ([admin.mistral.ai](https://admin.mistral.ai/subscription) → Billing → pay-as-you-go) | `cle_api.local` |
+| **Local — Ollama** (défaut) | Aucune | Gratuit | Par défaut : 100 % sur ton PC, aucune limite de quota |
+| **Gemini** (secours) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | Palier gratuit limité | Si ton PC ne peut pas faire tourner de modèle local |
+| **Mistral** (secours) | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) | Pay-as-you-go | Si tu préfères un service en ligne |
 
 Pour changer de fournisseur, définis la variable d'environnement
 `STELLA_FOURNISSEUR` avant de lancer :
 
 ```
-set STELLA_FOURNISSEUR=mistral
+set STELLA_FOURNISSEUR=local
 python stella.py
 ```
 
-Avec le palier gratuit Gemini, si tu vois « Quota gratuit atteint », attends
-quelques instants et réessaie : les limites sont par minute/jour.
+Pour changer de modèle local (voir [docs/installation_locale.md](docs/installation_locale.md)) :
+
+```
+set STELLA_MODELE_LOCAL=qwen2.5:14b
+python stella.py
+```
+
+## 📚 Base de connaissances boursières
+
+Le dossier `connaissances/` contient les fiches de STELLA : fonctionnement des
+marchés, analyse technique, chandeliers japonais, supports/résistances,
+tendances et retournements, volatilité et momentum, indicateurs, scalping,
+gestion du risque, levier / TP / SL, NASDAQ, Bitcoin et or.
+
+À chaque question, STELLA y cherche automatiquement les extraits pertinents
+(RAG, recherche lexicale intégrée, sans service externe) et s'en sert pour
+expliquer. **Ajouter une connaissance = ajouter un fichier `.md` dans le
+dossier**, c'est tout. Elle distingue toujours ses connaissances générales
+des informations de marché en direct et ne présente jamais une hypothèse
+comme un fait vérifié.
+
+## 📈 Données de marché locales (cTrader)
+
+Exporte tes bougies OHLC de cTrader en CSV dans le dossier `donnees_ctrader/`
+(format : `instrument_unite.csv`, ex. `nasdaq_m15.csv` — colonnes
+time,open,high,low,close,volume). STELLA peut alors analyser les données
+disponibles et en discuter avec toi, en **lecture seule** : elle ne passe
+jamais d'ordre et ne se connecte à aucune API de trading.
 
 ## Utilisation (v2 — interface à onglets)
 
@@ -102,25 +141,33 @@ contrôle jamais eToro.
 
 - **Mémoire de session** : le fil de la conversation en cours, avec résumé
   automatique quand elle devient longue.
-- **Mémoire durable** : préférences et résumés des analyses précédentes
-  (`memoire_durable.local.json`, ignoré par git). STELLA s'en sert pour
-  comparer les situations d'une observation à l'autre.
+- **Mémoire durable** : préférences, souvenirs importants et résumés des
+  analyses précédentes (`memoire_durable.local.json`, ignoré par git). STELLA
+  s'en sert pour comparer les situations d'une observation à l'autre.
+- **Session sauvegardée** : le résumé et la fin de la dernière conversation
+  sont écrits sur disque — STELLA reprend la discussion sans repartir de zéro
+  après fermeture et redémarrage.
 
 ## Architecture
 
 ```
 stella.py            Lanceur
-coeur.py             Orchestration (personnalité + vision + mémoire + IA)
+coeur.py             Orchestration (personnalité + vision + mémoire + connaissances + IA)
 interface.py         Fenêtre tkinter v2 (4 onglets, personnalisation, surveillance)
 surveillance.py      Surveillance visuelle automatique (thread, arrêt propre)
 preferences.py       Préférences d'apparence sauvegardées (couleurs, police, bannière)
 vision.py            Capture d'écran (mss) — lecture seule, aucun contrôle PC
-analyse.py           Prompts d'analyse (honnêteté visuelle, comparaisons)
-memoire.py           Mémoire de session + mémoire durable + résumés
+analyse.py           Prompts d'analyse (honnêteté visuelle, données OHLC, comparaisons)
+memoire.py           Mémoire de session + durable + souvenirs + session sauvegardée
 personnalite.py      Persona STELLA + règles fondamentales
-client_ia.py         Client IA multi-fournisseurs (Gemini gratuit / Mistral)
-client_mistral.py    Client Mistral (utilisé quand STELLA_FOURNISSEUR=mistral)
-config.py            Clés API sécurisées + réglages
+client_ia.py         Client IA multi-fournisseurs (local / Gemini / Mistral)
+client_local.py      Moteur IA local (Ollama, sur le PC, sans clé API)
+gestionnaire_modeles.py  Gestion des modèles locaux (lister, télécharger, changer)
+base_connaissances.py    Recherche documentaire (RAG) dans la base de connaissances
+connaissances/       Fiches boursières en Markdown (analyse technique, risque…)
+connecteur_ctrader.py    Données OHLC locales (CSV cTrader) — lecture seule
+client_mistral.py    Client Mistral (secours, STELLA_FOURNISSEUR=mistral)
+config.py            Réglages + clés API (inutiles en mode local)
 tests/               Tests unitaires (aucun réseau requis)
 ```
 
@@ -141,8 +188,15 @@ Les tests n'appellent jamais l'API ni internet : tout est simulé.
   Scénarios / Conclusion), personnalisation sauvegardée (couleurs, polices,
   bannière image/GIF avec Pillow), surveillance visuelle automatique avec
   alertes en temps réel.
-- **Plus tard** : comparaison M1/M30 guidée, voix, plusieurs instruments,
-  résumés d'anciens échanges.
+- **v3 — STELLA AI locale (fait)** : moteur IA 100 % local via Ollama
+  (STELLA AI), gestionnaire de modèles, base de connaissances boursières
+  intégrée avec recherche RAG, connecteur de données cTrader en lecture
+  seule, session sauvegardée pour reprendre les conversations, souvenirs à
+  long terme.
+- **Plus tard** : STELLA AI Bourse (étude autonome, backtests simulés) —
+  **aucune exécution d'ordre réelle ne sera jamais ajoutée sans contrôle
+  utilisateur explicite** ; comparaison M1/M30 guidée, voix, plusieurs
+  instruments.
 
 ## Avertissement
 

@@ -114,7 +114,7 @@ class FenetreStella:
         self.appliquer_preferences()
         self._maj_badge()
 
-        if not config.cle_configuree():
+        if config.fournisseur_requiert_cle() and not config.cle_configuree():
             self.fen.after(600, self.demander_cle)
         self.afficher_stella(
             f"Salut, c'est {config.NOM_PROJET} 💜 Je suis là pour observer eToro avec toi, "
@@ -709,7 +709,7 @@ class FenetreStella:
     def _verifier_avant_envoi(self) -> bool:
         if self.occupe:
             return False
-        if not config.cle_configuree():
+        if config.fournisseur_requiert_cle() and not config.cle_configuree():
             self.demander_cle()
             return False
         return True

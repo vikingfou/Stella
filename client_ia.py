@@ -3,7 +3,8 @@
 Un seul point d'entrée `envoyer_message` pour tout le projet. Le fournisseur
 actif est défini dans config.py (FOURNISSEUR) :
 
-- "gemini"  : palier gratuit de Google AI Studio, vision incluse (défaut).
+- "local"   : moteur IA local via Ollama sur le PC — STELLA AI (défaut).
+- "gemini"  : palier gratuit de Google AI Studio, vision incluse (secours).
 - "mistral" : La Plateforme Mistral (nécessite un budget API activé).
 
 Changer de modèle ou de fournisseur ne touche que ce module et la config.
@@ -49,6 +50,12 @@ def envoyer_message(messages: list, image_base64: str | None = None,
 
 def _envoyer_une_fois(messages: list, image_base64: str | None,
                       modele: str | None) -> str:
+    if config.FOURNISSEUR == "local":
+        import client_local
+        try:
+            return client_local.envoyer_message(messages, image_base64, modele)
+        except client_local.ErreurLocal as e:
+            raise ErreurIA(str(e), e.code) from e
     if config.FOURNISSEUR == "gemini":
         return _envoyer_gemini(messages, image_base64, modele)
     import client_mistral

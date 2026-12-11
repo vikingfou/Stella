@@ -51,6 +51,23 @@ def prompt_surveillance(question: str | None = None) -> str:
     return PROMPT_SURVEILLANCE
 
 
+def prompt_donnees(instrument: str, unite_temps: str, resume_donnees: str,
+                   question: str | None = None) -> str:
+    """Prompt d'analyse à partir de données OHLC locales (lecture seule)."""
+    instruction = (
+        f"Analyse ces données OHLC {instrument} en {unite_temps}. Elles "
+        "viennent d'un export local (cTrader), pas d'un flux temps réel : "
+        "signale leur ancienneté si le contexte le suggère. Commence par ce "
+        "que les données montrent réellement (niveau, variation, amplitude), "
+        "distingue OBSERVATION / HYPOTHÈSE / INTERPRÉTATION, et ne présente "
+        "jamais un scénario comme un fait vérifié. Reste concise, sauf "
+        "demande explicite de détail.")
+    morceaux = [instruction, resume_donnees]
+    if question and question.strip():
+        morceaux.append(f"Question de l'utilisateur : {question.strip()}")
+    return "\n\n".join(morceaux)
+
+
 def prompt_resume_conversation(texte_conversation: str) -> str:
     return (
         "Résume en quelques phrases, en français, la conversation suivante : garde "
